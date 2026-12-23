@@ -37,6 +37,7 @@ const copyBtn = document.getElementById("copyBtn");
 const downloadTxtBtn = document.getElementById("downloadTxtBtn");
 const downloadHtmlBtn = document.getElementById("downloadHtmlBtn");
 const downloadPngBtn = document.getElementById("downloadPngBtn");
+const recordVideoBtn = document.getElementById("recordVideoBtn");
 const metaInfo = document.getElementById("metaInfo");
 
 const displayGrid = document.getElementById("displayGrid");
@@ -55,6 +56,9 @@ let currentFileName = "ascii-art";
 let activeObjectUrl = null;
 let animFrameId = null;
 let lastPlainText = "";
+let mediaRecorder = null;
+let recordedChunks = [];
+let isRecording = false;
 
 function formatTime(sec) {
   if (!Number.isFinite(sec)) return "0:00";
@@ -70,7 +74,17 @@ function stopVideoLoop() {
   }
 }
 
+function stopRecordingIfActive() {
+  if (mediaRecorder && isRecording) {
+    isRecording = false;
+    mediaRecorder.stop();
+    recordVideoBtn.textContent = "Record Video";
+    recordVideoBtn.classList.remove("recording");
+  }
+}
+
 function cleanupMedia() {
+  stopRecordingIfActive();
   stopVideoLoop();
   sourceVideo.pause();
   sourceVideo.removeAttribute("src");
@@ -234,6 +248,7 @@ function enableExports(enabled) {
   downloadTxtBtn.disabled = !enabled;
   downloadHtmlBtn.disabled = !enabled;
   downloadPngBtn.disabled = !enabled;
+  recordVideoBtn.disabled = !enabled || mediaType !== "video";
 }
 
 function loadSelectedFile(file) {
@@ -248,6 +263,7 @@ function loadSelectedFile(file) {
   if (file.type.startsWith("image/")) {
     mediaType = "image";
     videoBar.classList.add("hidden");
+    recordVideoBtn.classList.add("hidden");
     sourceVideo.classList.add("hidden");
     previewImg.classList.remove("hidden");
 
@@ -261,6 +277,7 @@ function loadSelectedFile(file) {
   } else if (file.type.startsWith("video/")) {
     mediaType = "video";
     videoBar.classList.remove("hidden");
+    recordVideoBtn.classList.remove("hidden");
     previewImg.classList.add("hidden");
     sourceVideo.classList.remove("hidden");
     sourceVideo.muted = true;
@@ -397,4 +414,44 @@ downloadPngBtn.addEventListener("click", () => {
   a.href = asciiCanvas.toDataURL("image/png");
   a.download = `${currentFileName}_ascii.png`;
   a.click();
+});
+
+recordVideoBtn.addEventListener("click", () => {
+  if (mediaType !== "video") return;
+  if (isRecording) {
+    stopRecordingIfActive();
+    statusPill.textContent = "Saved ASCII video!";
+    return;
+  }
+
+  const stream = asciiCanvas.captureStream(30);
+  const mimeType = MediaRecorder.isTypeSupported("video/mp4")
+    ? "video/mp4"
+    : MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+      ? "video/webm;codecs=vp9"
+      : "video/webm";
+  const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+
+  recordedChunks = [];
+  mediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+  mediaRecorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+  };
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: mimeType });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${currentFileName}_ascii.${ext}`;
+    a.click();
+  };
+
+  if (sourceVideo.paused) {
+    sourceVideo.play();
+    playPauseBtn.textContent = "Pause";
+  }
+  mediaRecorder.start(200);
+  isRecording = true;
+  recordVideoBtn.textContent = "Stop & Save Video";
+  recordVideoBtn.classList.add("recording");
+  statusPill.textContent = `Recording ASCII video (.${ext})... click Stop & Save when done`;
 });
