@@ -7,12 +7,12 @@ const PALETTES = {
 };
 
 const CHAR_ASPECT = 0.52;
-const CELL_W = 7;
-const CELL_H = 13;
+const CELL_W = 8;
+const CELL_H = 14;
 
 const state = {
   theme: "dark",
-  detail: 120,
+  detail: 180,
   bg: "keep",
   mode: "cinematic",
   palette: "detailed",
@@ -160,7 +160,7 @@ function computeCutoutMask(pixels, cols, rows) {
 function renderFrameToAscii(sourceEl, srcW, srcH) {
   if (!srcW || !srcH) return;
 
-  const cols = parseInt(state.detail, 10) || 120;
+  const cols = parseInt(state.detail, 10) || 180;
   const rows = Math.max(12, Math.round(cols * (srcH / srcW) * CHAR_ASPECT));
   const contrast = parseFloat(contrastRange.value);
   const gamma = parseFloat(gammaRange.value);
@@ -189,7 +189,7 @@ function renderFrameToAscii(sourceEl, srcW, srcH) {
   }
 
   // Subtle 3x3 unsharp mask to make eyes, eyebrows, lips, and edges crisp in DETAILED mode
-  const sharpAmount = state.palette === "detailed" ? 0.35 : 0.18;
+  const sharpAmount = state.palette === "detailed" ? 0.45 : 0.22;
   const sharpGrid = new Float32Array(cols * rows);
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
