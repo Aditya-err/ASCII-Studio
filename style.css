@@ -45,9 +45,27 @@ body {
   flex-shrink: 0;
 }
 
+.brand-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
 .logo {
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.author-tag {
+  font-size: 0.76rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+.author-tag:hover {
+  color: var(--text);
+  border-bottom-color: var(--text);
 }
 
 .top-right {
