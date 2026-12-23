@@ -7,12 +7,12 @@ const PALETTES = {
 };
 
 const CHAR_ASPECT = 0.52;
-const CELL_W = 6;
-const CELL_H = 11;
+const CELL_W = 7;
+const CELL_H = 13;
 
 const state = {
   theme: "dark",
-  detail: 100,
+  detail: 120,
   bg: "keep",
   mode: "cinematic",
   palette: "detailed",
@@ -46,6 +46,7 @@ const displayGrid = document.getElementById("displayGrid");
 const originalBox = document.getElementById("originalBox");
 const previewImg = document.getElementById("previewImg");
 const sourceVideo = document.getElementById("sourceVideo");
+const asciiStage = document.getElementById("asciiStage");
 const asciiCanvas = document.getElementById("asciiCanvas");
 const sampleCanvas = document.getElementById("sampleCanvas");
 const emptyState = document.getElementById("emptyState");
@@ -159,7 +160,7 @@ function computeCutoutMask(pixels, cols, rows) {
 function renderFrameToAscii(sourceEl, srcW, srcH) {
   if (!srcW || !srcH) return;
 
-  const cols = parseInt(state.detail, 10) || 100;
+  const cols = parseInt(state.detail, 10) || 120;
   const rows = Math.max(12, Math.round(cols * (srcH / srcW) * CHAR_ASPECT));
   const contrast = parseFloat(contrastRange.value);
   const gamma = parseFloat(gammaRange.value);
@@ -172,9 +173,39 @@ function renderFrameToAscii(sourceEl, srcW, srcH) {
 
   sampleCanvas.width = cols;
   sampleCanvas.height = rows;
+  sampleCtx.imageSmoothingEnabled = true;
+  sampleCtx.imageSmoothingQuality = "high";
   sampleCtx.drawImage(sourceEl, 0, 0, cols, rows);
   const pixels = sampleCtx.getImageData(0, 0, cols, rows).data;
   const cutoutMask = useCutout ? computeCutoutMask(pixels, cols, rows) : null;
+
+  // Compute raw luminance grid first so we can apply a fast 3x3 edge-sharpening pass
+  const lumGrid = new Float32Array(cols * rows);
+  for (let idx = 0; idx < cols * rows; idx++) {
+    const i = idx * 4;
+    let l = (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]) / 255.0;
+    l = Math.min(1, Math.max(0, (l - 0.5) * contrast + 0.5));
+    lumGrid[idx] = Math.pow(l, gamma);
+  }
+
+  // Subtle 3x3 unsharp mask to make eyes, eyebrows, lips, and edges crisp in DETAILED mode
+  const sharpAmount = state.palette === "detailed" ? 0.35 : 0.18;
+  const sharpGrid = new Float32Array(cols * rows);
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const idx = y * cols + x;
+      const center = lumGrid[idx];
+      if (x === 0 || x === cols - 1 || y === 0 || y === rows - 1) {
+        sharpGrid[idx] = center;
+        continue;
+      }
+      const avg = (
+        lumGrid[idx - 1] + lumGrid[idx + 1] +
+        lumGrid[idx - cols] + lumGrid[idx + cols]
+      ) * 0.25;
+      sharpGrid[idx] = Math.min(1, Math.max(0, center + sharpAmount * (center - avg)));
+    }
+  }
 
   const outW = cols * CELL_W;
   const outH = rows * CELL_H;
@@ -206,9 +237,7 @@ function renderFrameToAscii(sourceEl, srcW, srcH) {
       const g = pixels[i + 1];
       const b = pixels[i + 2];
 
-      let lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0;
-      lum = Math.min(1, Math.max(0, (lum - 0.5) * contrast + 0.5));
-      lum = Math.pow(lum, gamma);
+      let lum = sharpGrid[idx];
       if (invert) lum = 1.0 - lum;
 
       const densityVal = isLight ? 1.0 - lum : lum;
@@ -312,7 +341,7 @@ function refreshStaticOrPaused() {
 }
 
 bindSegGroup("themeGroup", "theme", () => {
-  document.body.classList.toggle("light-theme", state.theme === "light");
+  asciiStage.classList.toggle("output-light", state.theme === "light");
   refreshStaticOrPaused();
 });
 bindSegGroup("detailGroup", "detail", refreshStaticOrPaused);

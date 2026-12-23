@@ -10,16 +10,10 @@
   --stage-bg: #080808;
 }
 
-body.light-theme {
-  --bg: #fafafa;
-  --surface: #ffffff;
-  --border: #d4d4d4;
-  --border-strong: #a3a3a3;
-  --text: #171717;
-  --muted: #666666;
-  --active-bg: #171717;
-  --active-fg: #ffffff;
+/* Light theme applies ONLY to the ASCII output stage, keeping the studio UI dark */
+.ascii-stage.output-light {
   --stage-bg: #ffffff;
+  color: #171717;
 }
 
 * {
@@ -113,18 +107,18 @@ body {
 
 .hero-title {
   margin: 0 0 6px 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 1.55rem;
+  font-family: inherit;
+  font-size: 1.32rem;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
 
 .hero-desc {
   margin: 0 0 8px 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 0.82rem;
-  line-height: 1.45;
+  font-family: inherit;
+  font-size: 0.76rem;
+  line-height: 1.5;
   color: var(--muted);
 }
 
