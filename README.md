@@ -1,5 +1,7 @@
 # ASCII-Studio
 
+**Live Web App:** https://aditya-err.github.io/ASCII-Studio/
+
 A **Real-Time Pure ASCII Art Studio** for both the **Web (100% Client-Side)** and **Terminal (Python)**.
 
 ## Web App (`index.html`) — Live Upload & Real-Time ASCII Display
