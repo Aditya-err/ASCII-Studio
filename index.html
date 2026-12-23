@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Studio — Real-Time Image &amp; Video ASCII Art</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">[ASCII STUDIO]</span>
+      <span class="subtitle">Pure ASCII Image &amp; Video Converter</span>
+    </div>
+    <div class="status-pill" id="statusPill">Ready — Upload an image or video</div>
+  </header>
+
+  <main class="container">
+    <!-- Upload & Controls Card -->
+    <section class="panel upload-panel">
+      <div class="dropzone" id="dropzone" tabindex="0">
+        <input type="file" id="fileInput" accept="image/*,video/*" hidden />
+        <div class="drop-title">Drop your Image or Video here, or <span class="browse-link">Browse File</span></div>
+        <div class="drop-hint">Supports JPG, PNG, WEBP, BMP, GIF, MP4, WEBM, MOV — 100% private in your browser</div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="themeSelect">Theme</label>
+          <select id="themeSelect">
+            <option value="dark" selected>Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="detailSelect">Detail</label>
+          <select id="detailSelect">
+            <option value="400">400 (Fast)</option>
+            <option value="600">600 (Medium)</option>
+            <option value="800">800 (High)</option>
+            <option value="1000" selected>1000 (Ultra)</option>
+            <option value="1200">1200 (Super HD)</option>
+            <option value="1400">1400 (Extreme)</option>
+            <option value="1600">1600 (Max)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="bgSelect">Background</label>
+          <select id="bgSelect">
+            <option value="keep" selected>Keep BG</option>
+            <option value="cutout">Auto Cutout</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="modeSelect">Style Mode</label>
+          <select id="modeSelect">
+            <option value="cinematic" selected>Cinematic B&amp;W (Pure ASCII)</option>
+            <option value="monochrome">Crisp Monochrome (ASCII)</option>
+            <option value="color">Original Colors (RGB ASCII)</option>
+            <option value="matrix">Green Matrix (ASCII)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="paletteSelect">ASCII Palette</label>
+          <select id="paletteSelect">
+            <option value="detailed" selected>Detailed (70 ASCII chars)</option>
+            <option value="classic">Classic (10 ASCII chars)</option>
+            <option value="contrast">High Contrast (15 ASCII chars)</option>
+            <option value="minimal">Minimal (6 ASCII chars)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="contrastRange">Contrast: <strong id="contrastVal">1.10</strong></label>
+          <input type="range" id="contrastRange" min="0.6" max="2.0" step="0.05" value="1.10" />
+        </div>
+
+        <div class="control-group">
+          <label for="gammaRange">Brightness: <strong id="gammaVal">0.90</strong></label>
+          <input type="range" id="gammaRange" min="0.5" max="1.6" step="0.05" value="0.90" />
+        </div>
+
+        <div class="control-group checkbox-group">
+          <label><input type="checkbox" id="invertCheck" /> Invert Shades</label>
+          <label><input type="checkbox" id="previewCheck" /> Show Original</label>
+        </div>
+      </div>
+
+      <!-- Video Playback Controls (visible when video is loaded) -->
+      <div class="video-bar hidden" id="videoBar">
+        <button class="btn primary" id="playPauseBtn">Pause</button>
+        <button class="btn" id="restartBtn">Restart</button>
+        <button class="btn" id="muteBtn">Unmute</button>
+        <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0" />
+        <span class="time-label" id="timeLabel">0:00 / 0:00</span>
+      </div>
+
+      <!-- Export Actions -->
+      <div class="export-bar">
+        <button class="btn" id="copyBtn" disabled>Copy ASCII</button>
+        <button class="btn" id="downloadTxtBtn" disabled>Download .TXT</button>
+        <button class="btn" id="downloadHtmlBtn" disabled>Download .HTML</button>
+        <button class="btn" id="downloadPngBtn" disabled>Download .PNG</button>
+        <span class="meta-info" id="metaInfo"></span>
+      </div>
+    </section>
+
+    <!-- ASCII Display Area Below Upload -->
+    <section class="panel display-panel">
+      <div class="display-grid" id="displayGrid">
+        <div class="original-box hidden" id="originalBox">
+          <div class="box-label">Original Media</div>
+          <img id="previewImg" class="hidden" alt="Original preview" />
+          <video id="sourceVideo" class="hidden" playsinline loop muted></video>
+        </div>
+
+        <div class="ascii-box">
+          <div class="box-label">ASCII Output</div>
+          <div class="ascii-stage" id="asciiStage">
+            <div class="empty-state" id="emptyState">
+              Upload any photo or video above to see real-time pure ASCII artwork here.
+            </div>
+            <canvas id="asciiCanvas" class="hidden"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <canvas id="sampleCanvas" hidden></canvas>
+  <script src="app.js"></script>
+</body>
+</html>
