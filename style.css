@@ -86,19 +86,58 @@ body {
 .workspace {
   flex: 1;
   min-height: 0;
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 14px;
-  padding: 14px 18px;
+  grid-template-columns: 430px 1fr;
+  gap: 18px;
+  padding: 16px 22px;
 }
 
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  justify-content: center;
+  gap: 10px;
   overflow-y: auto;
   min-height: 0;
   padding-right: 4px;
+}
+
+.hero-block {
+  border-left: 2px solid var(--border-strong);
+  padding-left: 12px;
+  margin-bottom: 2px;
+}
+
+.hero-title {
+  margin: 0 0 6px 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.hero-desc {
+  margin: 0 0 8px 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.steps-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.steps-strip b {
+  color: var(--text);
 }
 
 .dropzone {
