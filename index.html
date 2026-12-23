@@ -3,141 +3,131 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASCII Studio — Real-Time Image &amp; Video ASCII Art</title>
-  <link rel="stylesheet" href="style.css?v=2" />
+  <title>ascii-studio</title>
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="logo">[ASCII STUDIO]</span>
-      <span class="subtitle">Pure ASCII Image &amp; Video Converter</span>
+    <span class="logo">ascii-studio</span>
+    <div class="top-right">
+      <span class="status-text" id="statusPill">ready</span>
+      <a class="top-link" href="https://github.com/Aditya-err/ASCII-Studio" target="_blank" rel="noopener">github ↗</a>
     </div>
-    <div class="status-pill" id="statusPill">Ready — Upload an image or video</div>
   </header>
 
   <main class="workspace">
-    <!-- Left Sidebar: Upload, Options, Playback & Exports -->
-    <aside class="panel sidebar">
+    <!-- Left Controls -->
+    <aside class="sidebar">
       <div class="dropzone" id="dropzone" tabindex="0">
         <input type="file" id="fileInput" accept="image/*,video/*" hidden />
-        <div class="drop-title">Drop Image / Video or <span class="browse-link">Browse</span></div>
-        <div class="drop-hint">JPG, PNG, WEBP, GIF, MP4, WEBM, MOV</div>
+        <span class="drop-title">Drop image or video, or <u>browse</u></span>
+        <span class="drop-hint">jpg · png · webp · gif · mp4 · webm · mov</span>
       </div>
 
-      <div class="controls-grid">
-        <div class="control-group">
-          <label for="themeSelect">Theme</label>
-          <select id="themeSelect">
-            <option value="dark" selected>Dark</option>
-            <option value="light">Light</option>
-          </select>
+      <div class="seg-row">
+        <span class="seg-label">THEME</span>
+        <div class="seg-group" id="themeGroup">
+          <button type="button" class="seg-btn active" data-val="dark">dark</button>
+          <button type="button" class="seg-btn" data-val="light">light</button>
         </div>
+      </div>
 
-        <div class="control-group">
-          <label for="detailSelect">Detail</label>
-          <select id="detailSelect">
-            <option value="400">400 (Fast)</option>
-            <option value="600">600 (Medium)</option>
-            <option value="800">800 (High)</option>
-            <option value="1000" selected>1000 (Ultra)</option>
-            <option value="1200">1200 (Super HD)</option>
-            <option value="1400">1400 (Extreme)</option>
-            <option value="1600">1600 (Max)</option>
-          </select>
+      <div class="seg-row">
+        <span class="seg-label">DETAIL</span>
+        <div class="seg-group" id="detailGroup">
+          <button type="button" class="seg-btn" data-val="80">80</button>
+          <button type="button" class="seg-btn active" data-val="100">100</button>
+          <button type="button" class="seg-btn" data-val="120">120</button>
+          <button type="button" class="seg-btn" data-val="140">140</button>
+          <button type="button" class="seg-btn" data-val="180">180</button>
         </div>
+      </div>
 
-        <div class="control-group">
-          <label for="bgSelect">Background</label>
-          <select id="bgSelect">
-            <option value="keep" selected>Keep BG</option>
-            <option value="cutout">Auto Cutout</option>
-          </select>
+      <div class="seg-row">
+        <span class="seg-label">BACKGROUND</span>
+        <div class="seg-group" id="bgGroup">
+          <button type="button" class="seg-btn" data-val="cutout">Auto Cutout</button>
+          <button type="button" class="seg-btn active" data-val="keep">Keep BG</button>
         </div>
+      </div>
 
-        <div class="control-group">
-          <label for="modeSelect">Style Mode</label>
-          <select id="modeSelect">
-            <option value="cinematic" selected>Cinematic B&amp;W</option>
-            <option value="monochrome">Crisp Monochrome</option>
-            <option value="color">Original Colors</option>
-            <option value="matrix">Green Matrix</option>
-          </select>
+      <div class="seg-row">
+        <span class="seg-label">STYLE</span>
+        <div class="seg-group" id="modeGroup">
+          <button type="button" class="seg-btn active" data-val="cinematic">B&amp;W</button>
+          <button type="button" class="seg-btn" data-val="color">Color</button>
+          <button type="button" class="seg-btn" data-val="matrix">Matrix</button>
         </div>
+      </div>
 
-        <div class="control-group full-span">
-          <label for="paletteSelect">ASCII Palette</label>
-          <select id="paletteSelect">
-            <option value="detailed" selected>Detailed (70 ASCII chars)</option>
-            <option value="classic">Classic (10 ASCII chars)</option>
-            <option value="contrast">High Contrast (15 ASCII chars)</option>
-            <option value="minimal">Minimal (6 ASCII chars)</option>
-          </select>
+      <div class="seg-row">
+        <span class="seg-label">PALETTE</span>
+        <div class="seg-group" id="paletteGroup">
+          <button type="button" class="seg-btn active" data-val="detailed">Detailed</button>
+          <button type="button" class="seg-btn" data-val="classic">Classic</button>
+          <button type="button" class="seg-btn" data-val="contrast">Contrast</button>
         </div>
+      </div>
 
-        <div class="control-group">
-          <label for="contrastRange">Contrast: <strong id="contrastVal">1.10</strong></label>
+      <div class="sliders-box">
+        <div class="slider-item">
+          <label for="contrastRange">CONTRAST <span id="contrastVal">1.10</span></label>
           <input type="range" id="contrastRange" min="0.6" max="2.0" step="0.05" value="1.10" />
         </div>
-
-        <div class="control-group">
-          <label for="gammaRange">Brightness: <strong id="gammaVal">0.90</strong></label>
+        <div class="slider-item">
+          <label for="gammaRange">BRIGHTNESS <span id="gammaVal">0.90</span></label>
           <input type="range" id="gammaRange" min="0.5" max="1.6" step="0.05" value="0.90" />
         </div>
-
-        <div class="control-group checkbox-group full-span">
-          <label><input type="checkbox" id="invertCheck" /> Invert Shades</label>
-          <label><input type="checkbox" id="previewCheck" /> Show Original</label>
+        <div class="checks-row">
+          <label><input type="checkbox" id="invertCheck" /> invert</label>
+          <label><input type="checkbox" id="previewCheck" /> show original</label>
         </div>
       </div>
 
-      <!-- Video Playback Controls -->
-      <div class="video-bar hidden" id="videoBar">
+      <!-- Video Controls -->
+      <div class="section-box hidden" id="videoBar">
         <div class="btn-row">
-          <button class="btn primary" id="playPauseBtn">Pause</button>
-          <button class="btn" id="restartBtn">Restart</button>
-          <button class="btn" id="muteBtn">Unmute</button>
+          <button type="button" class="btn primary" id="playPauseBtn">Pause</button>
+          <button type="button" class="btn" id="restartBtn">Restart</button>
+          <button type="button" class="btn" id="muteBtn">Unmute</button>
         </div>
         <div class="seek-row">
           <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0" />
-          <span class="time-label" id="timeLabel">0:00 / 0:00</span>
+          <span class="mono-meta" id="timeLabel">0:00 / 0:00</span>
         </div>
       </div>
 
       <!-- Export Actions -->
-      <div class="export-bar">
+      <div class="section-box">
         <div class="btn-row">
-          <button class="btn" id="downloadPngBtn" disabled>Save .PNG</button>
-          <button class="btn primary hidden" id="recordVideoBtn" disabled>Record Video</button>
-          <button class="btn" id="downloadTxtBtn" disabled>Save .TXT</button>
-          <button class="btn" id="downloadHtmlBtn" disabled>Save .HTML</button>
-          <button class="btn" id="copyBtn" disabled>Copy</button>
+          <button type="button" class="btn primary" id="downloadPngBtn" disabled>Save .PNG</button>
+          <button type="button" class="btn primary hidden" id="recordVideoBtn" disabled>Record Video</button>
+          <button type="button" class="btn" id="downloadTxtBtn" disabled>.TXT</button>
+          <button type="button" class="btn" id="downloadHtmlBtn" disabled>.HTML</button>
+          <button type="button" class="btn" id="copyBtn" disabled>Copy</button>
         </div>
-        <div class="meta-info" id="metaInfo"></div>
+        <div class="mono-meta" id="metaInfo"></div>
       </div>
     </aside>
 
-    <!-- Right Stage: Single-Screen Fit ASCII Display -->
-    <section class="panel stage-panel">
+    <!-- Right ASCII Display -->
+    <section class="stage-panel">
       <div class="display-grid" id="displayGrid">
         <div class="original-box hidden" id="originalBox">
-          <div class="box-label">Original</div>
           <img id="previewImg" class="hidden" alt="Original preview" />
           <video id="sourceVideo" class="hidden" playsinline loop muted></video>
         </div>
-
-        <div class="ascii-box">
-          <div class="ascii-stage" id="asciiStage">
-            <div class="empty-state" id="emptyState">
-              Upload any photo or video on the left to view pure ASCII output here — auto-fitted to one screen.
-            </div>
-            <canvas id="asciiCanvas" class="hidden"></canvas>
+        <div class="ascii-stage" id="asciiStage">
+          <div class="empty-state" id="emptyState">
+            upload image or video → pure ascii
           </div>
+          <canvas id="asciiCanvas" class="hidden"></canvas>
         </div>
       </div>
     </section>
   </main>
 
   <canvas id="sampleCanvas" hidden></canvas>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

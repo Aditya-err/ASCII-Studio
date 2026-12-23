@@ -1,24 +1,26 @@
-/* Pure ASCII Real-Time Image & Video Renderer (Client-Side) */
+/* Minimalist Pure ASCII Real-Time Image & Video Renderer */
 
 const PALETTES = {
   detailed: " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
   classic: " .:-=+*#%@",
   contrast: " .,:;i1tfLCG08@",
-  minimal: " .-+*#",
 };
 
 const CHAR_ASPECT = 0.52;
 const CELL_W = 6;
 const CELL_H = 11;
 
+const state = {
+  theme: "dark",
+  detail: 100,
+  bg: "keep",
+  mode: "cinematic",
+  palette: "detailed",
+};
+
 const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("fileInput");
 const statusPill = document.getElementById("statusPill");
-const themeSelect = document.getElementById("themeSelect");
-const detailSelect = document.getElementById("detailSelect");
-const bgSelect = document.getElementById("bgSelect");
-const modeSelect = document.getElementById("modeSelect");
-const paletteSelect = document.getElementById("paletteSelect");
 const contrastRange = document.getElementById("contrastRange");
 const contrastVal = document.getElementById("contrastVal");
 const gammaRange = document.getElementById("gammaRange");
@@ -51,7 +53,7 @@ const emptyState = document.getElementById("emptyState");
 const asciiCtx = asciiCanvas.getContext("2d");
 const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
 
-let mediaType = null; // "image" | "video"
+let mediaType = null;
 let currentFileName = "ascii-art";
 let activeObjectUrl = null;
 let animFrameId = null;
@@ -67,11 +69,16 @@ function formatTime(sec) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-function stopVideoLoop() {
-  if (animFrameId !== null) {
-    cancelAnimationFrame(animFrameId);
-    animFrameId = null;
-  }
+function bindSegGroup(groupId, stateKey, onChange) {
+  const group = document.getElementById(groupId);
+  group.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    group.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state[stateKey] = btn.dataset.val;
+    onChange();
+  });
 }
 
 function stopRecordingIfActive() {
@@ -80,6 +87,13 @@ function stopRecordingIfActive() {
     mediaRecorder.stop();
     recordVideoBtn.textContent = "Record Video";
     recordVideoBtn.classList.remove("recording");
+  }
+}
+
+function stopVideoLoop() {
+  if (animFrameId !== null) {
+    cancelAnimationFrame(animFrameId);
+    animFrameId = null;
   }
 }
 
@@ -96,35 +110,25 @@ function cleanupMedia() {
   }
 }
 
-function applyTheme() {
-  const isLight = themeSelect.value === "light";
-  document.body.classList.toggle("light-theme", isLight);
-  refreshStaticOrPaused();
-}
-
 function updateOriginalVisibility() {
   const show = previewCheck.checked && mediaType !== null;
   originalBox.classList.toggle("hidden", !show);
   displayGrid.classList.toggle("with-original", show);
 }
 
-/**
- * Estimate background RGB from border pixels and compute foreground alpha (0..1)
- * with a gentle center-subject spatial prior for fast client-side Auto Cutout.
- */
 function computeCutoutMask(pixels, cols, rows) {
   let br = 0, bg = 0, bb = 0, count = 0;
   for (let x = 0; x < cols; x++) {
-    const topIdx = x * 4;
-    br += pixels[topIdx]; bg += pixels[topIdx + 1]; bb += pixels[topIdx + 2];
+    const t = x * 4;
+    br += pixels[t]; bg += pixels[t + 1]; bb += pixels[t + 2];
     count++;
   }
   for (let y = 1; y < rows; y++) {
-    const lIdx = (y * cols) * 4;
-    const rIdx = (y * cols + (cols - 1)) * 4;
-    br += pixels[lIdx] + pixels[rIdx];
-    bg += pixels[lIdx + 1] + pixels[rIdx + 1];
-    bb += pixels[lIdx + 2] + pixels[rIdx + 2];
+    const l = (y * cols) * 4;
+    const r = (y * cols + (cols - 1)) * 4;
+    br += pixels[l] + pixels[r];
+    bg += pixels[l + 1] + pixels[r + 1];
+    bb += pixels[l + 2] + pixels[r + 2];
     count += 2;
   }
   br /= count; bg /= count; bb /= count;
@@ -140,17 +144,13 @@ function computeCutoutMask(pixels, cols, rows) {
       const dr = pixels[p] - br;
       const dg = pixels[p + 1] - bg;
       const db = pixels[p + 2] - bb;
-      const colorDist = Math.sqrt(dr * dr + dg * dg + db * db);
+      const dist = Math.sqrt(dr * dr + dg * dg + db * db);
 
-      // Normalized elliptical distance from center (subject is usually near center)
       const nx = (x - cx) / (cols * 0.48);
       const ny = (y - cy) / (rows * 0.52);
       const radial = Math.sqrt(nx * nx + ny * ny);
-
-      // Require higher color difference near the outer edges, softer threshold near center
-      const threshold = 32 + Math.max(0, radial - 0.55) * 48;
-      const alpha = Math.min(1, Math.max(0, (colorDist - threshold) / 28));
-      mask[idx] = alpha;
+      const thresh = 32 + Math.max(0, radial - 0.55) * 48;
+      mask[idx] = Math.min(1, Math.max(0, (dist - thresh) / 28));
     }
   }
   return mask;
@@ -159,16 +159,15 @@ function computeCutoutMask(pixels, cols, rows) {
 function renderFrameToAscii(sourceEl, srcW, srcH) {
   if (!srcW || !srcH) return;
 
-  const detailPx = parseInt(detailSelect.value, 10) || 1000;
-  const cols = Math.max(48, Math.round(detailPx / CELL_W));
+  const cols = parseInt(state.detail, 10) || 100;
   const rows = Math.max(12, Math.round(cols * (srcH / srcW) * CHAR_ASPECT));
   const contrast = parseFloat(contrastRange.value);
   const gamma = parseFloat(gammaRange.value);
-  const isLight = themeSelect.value === "light";
+  const isLight = state.theme === "light";
   const invert = invertCheck.checked;
-  const useCutout = bgSelect.value === "cutout";
-  const mode = modeSelect.value;
-  const ramp = PALETTES[paletteSelect.value] || PALETTES.detailed;
+  const useCutout = state.bg === "cutout";
+  const mode = state.mode;
+  const ramp = PALETTES[state.palette] || PALETTES.detailed;
   const rampLen = ramp.length;
 
   sampleCanvas.width = cols;
@@ -184,9 +183,9 @@ function renderFrameToAscii(sourceEl, srcW, srcH) {
     asciiCanvas.height = outH;
   }
 
-  asciiCtx.fillStyle = isLight ? "#ffffff" : "#000000";
+  asciiCtx.fillStyle = isLight ? "#ffffff" : "#080808";
   asciiCtx.fillRect(0, 0, outW, outH);
-  asciiCtx.font = `${CELL_H - 1}px "Cascadia Mono", "Consolas", "Courier New", monospace`;
+  asciiCtx.font = `${CELL_H - 1}px "Cascadia Mono", "Consolas", monospace`;
   asciiCtx.textBaseline = "top";
 
   const textLines = [];
@@ -212,10 +211,8 @@ function renderFrameToAscii(sourceEl, srcW, srcH) {
       lum = Math.pow(lum, gamma);
       if (invert) lum = 1.0 - lum;
 
-      // On light theme, darker regions should use denser characters (ink-on-paper)
       const densityVal = isLight ? 1.0 - lum : lum;
-      const effectiveDensity = densityVal * alpha;
-      const ch = ramp[Math.min(rampLen - 1, Math.floor(effectiveDensity * (rampLen - 1)))];
+      const ch = ramp[Math.min(rampLen - 1, Math.floor(densityVal * alpha * (rampLen - 1)))];
       line += ch;
       if (ch === " ") continue;
 
@@ -225,10 +222,7 @@ function renderFrameToAscii(sourceEl, srcW, srcH) {
         const mg = Math.min(255, Math.round(50 + lum * 205));
         const mr = Math.min(255, Math.round(Math.pow(lum, 2.2) * 140));
         asciiCtx.fillStyle = `rgb(${mr},${mg},${Math.round(mr * 0.7)})`;
-      } else if (mode === "monochrome") {
-        asciiCtx.fillStyle = isLight ? "#0f172a" : "#e6edf7";
       } else {
-        // Cinematic B&W adapts naturally to dark or light theme
         const v = isLight
           ? Math.max(10, Math.round((1.0 - lum) * 200))
           : Math.min(255, Math.round(45 + lum * 210));
@@ -240,7 +234,7 @@ function renderFrameToAscii(sourceEl, srcW, srcH) {
   }
 
   lastPlainText = textLines.join("\n");
-  metaInfo.textContent = `${srcW}x${srcH} -> ${cols}x${rows} ASCII (${detailPx}px)`;
+  metaInfo.textContent = `${srcW}x${srcH} -> ${cols}x${rows} ascii`;
 }
 
 function enableExports(enabled) {
@@ -271,7 +265,7 @@ function loadSelectedFile(file) {
       renderFrameToAscii(previewImg, previewImg.naturalWidth, previewImg.naturalHeight);
       enableExports(true);
       updateOriginalVisibility();
-      statusPill.textContent = `Loaded Image: ${file.name}`;
+      statusPill.textContent = file.name;
     };
     previewImg.src = activeObjectUrl;
   } else if (file.type.startsWith("video/")) {
@@ -288,7 +282,7 @@ function loadSelectedFile(file) {
       timeLabel.textContent = `0:00 / ${formatTime(sourceVideo.duration)}`;
       enableExports(true);
       updateOriginalVisibility();
-      statusPill.textContent = `Playing Video: ${file.name}`;
+      statusPill.textContent = file.name;
       sourceVideo.play().catch(() => {});
       playPauseBtn.textContent = "Pause";
 
@@ -305,11 +299,27 @@ function loadSelectedFile(file) {
     };
     sourceVideo.src = activeObjectUrl;
   } else {
-    statusPill.textContent = `Unsupported file type: ${file.type || file.name}`;
+    statusPill.textContent = `unsupported: ${file.name}`;
   }
 }
 
-// Event Listeners
+function refreshStaticOrPaused() {
+  if (mediaType === "image") {
+    renderFrameToAscii(previewImg, previewImg.naturalWidth, previewImg.naturalHeight);
+  } else if (mediaType === "video" && sourceVideo.paused) {
+    renderFrameToAscii(sourceVideo, sourceVideo.videoWidth, sourceVideo.videoHeight);
+  }
+}
+
+bindSegGroup("themeGroup", "theme", () => {
+  document.body.classList.toggle("light-theme", state.theme === "light");
+  refreshStaticOrPaused();
+});
+bindSegGroup("detailGroup", "detail", refreshStaticOrPaused);
+bindSegGroup("bgGroup", "bg", refreshStaticOrPaused);
+bindSegGroup("modeGroup", "mode", refreshStaticOrPaused);
+bindSegGroup("paletteGroup", "palette", refreshStaticOrPaused);
+
 dropzone.addEventListener("click", () => fileInput.click());
 dropzone.addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === " ") fileInput.click();
@@ -328,18 +338,6 @@ fileInput.addEventListener("change", (e) => {
   if (e.target.files.length > 0) loadSelectedFile(e.target.files[0]);
 });
 
-function refreshStaticOrPaused() {
-  if (mediaType === "image") {
-    renderFrameToAscii(previewImg, previewImg.naturalWidth, previewImg.naturalHeight);
-  } else if (mediaType === "video" && sourceVideo.paused) {
-    renderFrameToAscii(sourceVideo, sourceVideo.videoWidth, sourceVideo.videoHeight);
-  }
-}
-
-themeSelect.addEventListener("change", applyTheme);
-[detailSelect, bgSelect, modeSelect, paletteSelect, invertCheck].forEach((el) =>
-  el.addEventListener("change", refreshStaticOrPaused)
-);
 contrastRange.addEventListener("input", () => {
   contrastVal.textContent = parseFloat(contrastRange.value).toFixed(2);
   refreshStaticOrPaused();
@@ -348,6 +346,7 @@ gammaRange.addEventListener("input", () => {
   gammaVal.textContent = parseFloat(gammaRange.value).toFixed(2);
   refreshStaticOrPaused();
 });
+invertCheck.addEventListener("change", refreshStaticOrPaused);
 previewCheck.addEventListener("change", updateOriginalVisibility);
 
 playPauseBtn.addEventListener("click", () => {
@@ -382,7 +381,7 @@ seekBar.addEventListener("input", () => {
 copyBtn.addEventListener("click", async () => {
   if (!lastPlainText) return;
   await navigator.clipboard.writeText(lastPlainText);
-  statusPill.textContent = "Copied ASCII text to clipboard!";
+  statusPill.textContent = "copied ascii";
 });
 
 downloadTxtBtn.addEventListener("click", () => {
@@ -394,11 +393,11 @@ downloadTxtBtn.addEventListener("click", () => {
 });
 
 downloadHtmlBtn.addEventListener("click", () => {
-  const isLight = themeSelect.value === "light";
-  const bg = isLight ? "#ffffff" : "#000000";
-  const fg = isLight ? "#0f172a" : "#e6edf7";
+  const isLight = state.theme === "light";
+  const bg = isLight ? "#ffffff" : "#080808";
+  const fg = isLight ? "#171717" : "#ededed";
   const escaped = lastPlainText.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${currentFileName} ASCII</title>` +
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${currentFileName}</title>` +
     `<style>body{background:${bg};color:${fg};margin:0;padding:20px;display:flex;justify-content:center}` +
     `pre{font-family:'Cascadia Mono','Consolas',monospace;font-size:8px;line-height:1.05}</style></head>` +
     `<body><pre>${escaped}</pre></body></html>`;
@@ -420,7 +419,7 @@ recordVideoBtn.addEventListener("click", () => {
   if (mediaType !== "video") return;
   if (isRecording) {
     stopRecordingIfActive();
-    statusPill.textContent = "Saved ASCII video!";
+    statusPill.textContent = "saved ascii video";
     return;
   }
 
@@ -451,7 +450,7 @@ recordVideoBtn.addEventListener("click", () => {
   }
   mediaRecorder.start(200);
   isRecording = true;
-  recordVideoBtn.textContent = "Stop & Save Video";
+  recordVideoBtn.textContent = "Stop & Save";
   recordVideoBtn.classList.add("recording");
-  statusPill.textContent = `Recording ASCII video (.${ext})... click Stop & Save when done`;
+  statusPill.textContent = `recording .${ext}...`;
 });
