@@ -89,6 +89,30 @@ body {
   padding: 16px 22px;
 }
 
+/* Initial centered state before any media is uploaded */
+.workspace.is-empty {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.workspace.is-empty .sidebar {
+  width: 100%;
+  max-width: 500px;
+  align-items: stretch;
+}
+
+.workspace.is-empty .stage-panel,
+.workspace.is-empty .seg-row,
+.workspace.is-empty .sliders-box,
+.workspace.is-empty .section-box {
+  display: none;
+}
+
+.workspace.is-empty .dropzone {
+  padding: 36px 20px;
+}
+
 .sidebar {
   display: flex;
   flex-direction: column;

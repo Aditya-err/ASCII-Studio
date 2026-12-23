@@ -18,6 +18,7 @@ const state = {
   palette: "detailed",
 };
 
+const workspace = document.getElementById("workspace");
 const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("fileInput");
 const statusPill = document.getElementById("statusPill");
@@ -280,6 +281,7 @@ function loadSelectedFile(file) {
 
   currentFileName = file.name.replace(/\.[^.]+$/, "") || "ascii-art";
   activeObjectUrl = URL.createObjectURL(file);
+  workspace.classList.remove("is-empty");
   emptyState.classList.add("hidden");
   asciiCanvas.classList.remove("hidden");
 
