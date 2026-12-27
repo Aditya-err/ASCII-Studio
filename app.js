@@ -63,7 +63,6 @@ const presetEngine = window.createPresetEngine();
 const thumbEngines = [];
 let galleryAnimId = null;
 let currentFileName = "ascii-art";
-let currentFileName = "ascii-art";
 let activeObjectUrl = null;
 let animFrameId = null;
 let lastPlainText = "";
