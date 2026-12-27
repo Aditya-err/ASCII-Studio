@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ascii-studio — by Aditya-err</title>
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
   <header class="topbar">
@@ -33,15 +33,16 @@
         </div>
       </div>
 
-      <div class="dropzone" id="dropzone" tabindex="0">
-        <input type="file" id="fileInput" accept="image/*,video/*" hidden />
+      <input type="file" id="fileInput" accept="image/*,video/*" class="sr-file-input" />
+      <label class="dropzone" id="dropzone" for="fileInput" tabindex="0">
         <span class="drop-title">Drop image or video, or <u>browse</u></span>
         <span class="drop-hint">jpg · png · webp · gif · mp4 · webm · mov</span>
-      </div>
+      </label>
 
       <div class="presets-box" id="presetsBox">
         <div class="presets-head">
           <span class="seg-label">LIVE ASCII PRESETS (10)</span>
+          <button type="button" class="mini-link hidden" id="backGalleryBtn">grid ⊞</button>
         </div>
         <div class="presets-grid" id="presetsGrid"></div>
       </div>
@@ -140,9 +141,7 @@
           <video id="sourceVideo" class="hidden" playsinline loop muted></video>
         </div>
         <div class="ascii-stage" id="asciiStage">
-          <div class="empty-state" id="emptyState">
-            upload image or video → pure ascii
-          </div>
+          <div class="gallery-grid" id="galleryGrid"></div>
           <canvas id="asciiCanvas" class="hidden"></canvas>
         </div>
       </div>
@@ -151,7 +150,7 @@
 
   <canvas id="sampleCanvas" hidden></canvas>
   <canvas id="sampleCanvas" hidden></canvas>
-  <script src="presets.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="presets.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

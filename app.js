@@ -44,6 +44,8 @@ const recordVideoBtn = document.getElementById("recordVideoBtn");
 const metaInfo = document.getElementById("metaInfo");
 
 const presetsGrid = document.getElementById("presetsGrid");
+const galleryGrid = document.getElementById("galleryGrid");
+const backGalleryBtn = document.getElementById("backGalleryBtn");
 const displayGrid = document.getElementById("displayGrid");
 const originalBox = document.getElementById("originalBox");
 const previewImg = document.getElementById("previewImg");
@@ -51,14 +53,15 @@ const sourceVideo = document.getElementById("sourceVideo");
 const asciiStage = document.getElementById("asciiStage");
 const asciiCanvas = document.getElementById("asciiCanvas");
 const sampleCanvas = document.getElementById("sampleCanvas");
-const emptyState = document.getElementById("emptyState");
 
 const asciiCtx = asciiCanvas.getContext("2d");
 const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
 
-let mediaType = null; // "image" | "video" | "preset"
+let mediaType = null; // "image" | "video" | "preset" | null
 let activePresetId = null;
 const presetEngine = window.createPresetEngine();
+const thumbEngines = [];
+let galleryAnimId = null;
 let currentFileName = "ascii-art";
 let currentFileName = "ascii-art";
 let activeObjectUrl = null;
@@ -279,14 +282,62 @@ function enableExports(enabled) {
   recordVideoBtn.disabled = !enabled || (mediaType !== "video" && mediaType !== "preset");
 }
 
+function stopGalleryLoop() {
+  if (galleryAnimId !== null) {
+    cancelAnimationFrame(galleryAnimId);
+    galleryAnimId = null;
+  }
+}
+
+function showGallery() {
+  cleanupMedia();
+  mediaType = null;
+  activePresetId = null;
+  workspace.classList.add("is-empty");
+  galleryGrid.classList.remove("hidden");
+  asciiCanvas.classList.add("hidden");
+  backGalleryBtn.classList.add("hidden");
+  videoBar.classList.add("hidden");
+  recordVideoBtn.classList.add("hidden");
+  originalBox.classList.add("hidden");
+  displayGrid.classList.remove("with-original");
+  presetsGrid.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+  enableExports(false);
+  statusPill.textContent = "ready";
+  metaInfo.textContent = "";
+  startGalleryLoop();
+}
+
+function startGalleryLoop() {
+  stopGalleryLoop();
+  const startMs = performance.now();
+  let lastDraw = 0;
+  const tick = (now) => {
+    if (mediaType !== null) return;
+    // Render thumbnails at ~18 FPS to keep CPU super light
+    if (now - lastDraw >= 55) {
+      lastDraw = now;
+      const tSec = (now - startMs) / 1000;
+      const isLight = state.theme === "light";
+      for (const item of thumbEngines) {
+        item.engine.render(item.id, item.ctx, 44, 22, 5, 9, tSec, isLight);
+      }
+    }
+    galleryAnimId = requestAnimationFrame(tick);
+  };
+  galleryAnimId = requestAnimationFrame(tick);
+}
+
 function startPreset(presetId) {
+  stopGalleryLoop();
   cleanupMedia();
   mediaType = "preset";
   activePresetId = presetId;
   currentFileName = `preset_${presetId}`;
   workspace.classList.remove("is-empty");
-  emptyState.classList.add("hidden");
+  galleryGrid.classList.add("hidden");
   asciiCanvas.classList.remove("hidden");
+  backGalleryBtn.classList.remove("hidden");
   videoBar.classList.add("hidden");
   recordVideoBtn.classList.remove("hidden");
   previewImg.classList.add("hidden");
@@ -327,7 +378,7 @@ function startPreset(presetId) {
   animFrameId = requestAnimationFrame(loop);
 }
 
-// Render 10 live preset buttons on startup
+// Populate left sidebar 10 preset buttons + right 3x4 live thumbnail gallery
 window.ASCII_PRESETS.forEach((p) => {
   const btn = document.createElement("button");
   btn.type = "button";
@@ -336,10 +387,30 @@ window.ASCII_PRESETS.forEach((p) => {
   btn.textContent = p.label;
   btn.addEventListener("click", () => startPreset(p.id));
   presetsGrid.appendChild(btn);
+
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "gallery-card";
+  const c = document.createElement("canvas");
+  c.width = 44 * 5;
+  c.height = 22 * 9;
+  const title = document.createElement("div");
+  title.className = "gallery-card-title";
+  title.textContent = p.label;
+  card.appendChild(c);
+  card.appendChild(title);
+  card.addEventListener("click", () => startPreset(p.id));
+  galleryGrid.appendChild(card);
+
+  thumbEngines.push({ id: p.id, ctx: c.getContext("2d"), engine: window.createPresetEngine() });
 });
+
+backGalleryBtn.addEventListener("click", showGallery);
+startGalleryLoop();
 
 function loadSelectedFile(file) {
   if (!file) return;
+  stopGalleryLoop();
   cleanupMedia();
   activePresetId = null;
   presetsGrid.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
@@ -347,8 +418,9 @@ function loadSelectedFile(file) {
   currentFileName = file.name.replace(/\.[^.]+$/, "") || "ascii-art";
   activeObjectUrl = URL.createObjectURL(file);
   workspace.classList.remove("is-empty");
-  emptyState.classList.add("hidden");
+  galleryGrid.classList.add("hidden");
   asciiCanvas.classList.remove("hidden");
+  backGalleryBtn.classList.remove("hidden");
 
   if (file.type.startsWith("image/")) {
     mediaType = "image";
@@ -416,9 +488,11 @@ bindSegGroup("bgGroup", "bg", refreshStaticOrPaused);
 bindSegGroup("modeGroup", "mode", refreshStaticOrPaused);
 bindSegGroup("paletteGroup", "palette", refreshStaticOrPaused);
 
-dropzone.addEventListener("click", () => fileInput.click());
 dropzone.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") fileInput.click();
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    fileInput.click();
+  }
 });
 dropzone.addEventListener("dragover", (e) => {
   e.preventDefault();
