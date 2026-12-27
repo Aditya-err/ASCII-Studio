@@ -127,8 +127,53 @@ body {
   display: none;
 }
 
+.workspace.is-empty .sidebar {
+  max-width: 560px;
+}
+
 .workspace.is-empty .dropzone {
-  padding: 36px 20px;
+  padding: 28px 20px;
+}
+
+.presets-box {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.presets-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.preset-btn {
+  font-family: inherit;
+  font-size: 0.72rem;
+  text-align: left;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 5px 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preset-btn:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.preset-btn.active {
+  background: var(--active-bg);
+  color: var(--active-fg);
+  border-color: var(--active-bg);
+  font-weight: 700;
 }
 
 .sidebar {

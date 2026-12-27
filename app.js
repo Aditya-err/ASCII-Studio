@@ -43,6 +43,7 @@ const downloadPngBtn = document.getElementById("downloadPngBtn");
 const recordVideoBtn = document.getElementById("recordVideoBtn");
 const metaInfo = document.getElementById("metaInfo");
 
+const presetsGrid = document.getElementById("presetsGrid");
 const displayGrid = document.getElementById("displayGrid");
 const originalBox = document.getElementById("originalBox");
 const previewImg = document.getElementById("previewImg");
@@ -55,7 +56,10 @@ const emptyState = document.getElementById("emptyState");
 const asciiCtx = asciiCanvas.getContext("2d");
 const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
 
-let mediaType = null;
+let mediaType = null; // "image" | "video" | "preset"
+let activePresetId = null;
+const presetEngine = window.createPresetEngine();
+let currentFileName = "ascii-art";
 let currentFileName = "ascii-art";
 let activeObjectUrl = null;
 let animFrameId = null;
@@ -272,12 +276,73 @@ function enableExports(enabled) {
   downloadTxtBtn.disabled = !enabled;
   downloadHtmlBtn.disabled = !enabled;
   downloadPngBtn.disabled = !enabled;
-  recordVideoBtn.disabled = !enabled || mediaType !== "video";
+  recordVideoBtn.disabled = !enabled || (mediaType !== "video" && mediaType !== "preset");
 }
+
+function startPreset(presetId) {
+  cleanupMedia();
+  mediaType = "preset";
+  activePresetId = presetId;
+  currentFileName = `preset_${presetId}`;
+  workspace.classList.remove("is-empty");
+  emptyState.classList.add("hidden");
+  asciiCanvas.classList.remove("hidden");
+  videoBar.classList.add("hidden");
+  recordVideoBtn.classList.remove("hidden");
+  previewImg.classList.add("hidden");
+  sourceVideo.classList.add("hidden");
+  updateOriginalVisibility();
+  enableExports(true);
+
+  presetsGrid.querySelectorAll(".preset-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.preset === presetId);
+  });
+  const label = (window.ASCII_PRESETS.find((p) => p.id === presetId) || {}).label || presetId;
+  statusPill.textContent = label;
+
+  const startMs = performance.now();
+  const loop = (now) => {
+    if (mediaType !== "preset" || activePresetId !== presetId) return;
+    const cols = parseInt(state.detail, 10) || 140;
+    const rows = Math.max(24, Math.round(cols * 0.52 * 0.58));
+    const outW = cols * CELL_W;
+    const outH = rows * CELL_H;
+    if (asciiCanvas.width !== outW || asciiCanvas.height !== outH) {
+      asciiCanvas.width = outW;
+      asciiCanvas.height = outH;
+    }
+    lastPlainText = presetEngine.render(
+      presetId,
+      asciiCtx,
+      cols,
+      rows,
+      CELL_W,
+      CELL_H,
+      (now - startMs) / 1000,
+      state.theme === "light"
+    );
+    metaInfo.textContent = `${cols}x${rows} live ascii`;
+    animFrameId = requestAnimationFrame(loop);
+  };
+  animFrameId = requestAnimationFrame(loop);
+}
+
+// Render 10 live preset buttons on startup
+window.ASCII_PRESETS.forEach((p) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "preset-btn";
+  btn.dataset.preset = p.id;
+  btn.textContent = p.label;
+  btn.addEventListener("click", () => startPreset(p.id));
+  presetsGrid.appendChild(btn);
+});
 
 function loadSelectedFile(file) {
   if (!file) return;
   cleanupMedia();
+  activePresetId = null;
+  presetsGrid.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
 
   currentFileName = file.name.replace(/\.[^.]+$/, "") || "ascii-art";
   activeObjectUrl = URL.createObjectURL(file);
@@ -381,7 +446,7 @@ invertCheck.addEventListener("change", refreshStaticOrPaused);
 previewCheck.addEventListener("change", updateOriginalVisibility);
 
 playPauseBtn.addEventListener("click", () => {
-  if (sourceVideo.paused) {
+  if (mediaType === "video" && sourceVideo.paused) {
     sourceVideo.play();
     playPauseBtn.textContent = "Pause";
   } else {
@@ -447,7 +512,7 @@ downloadPngBtn.addEventListener("click", () => {
 });
 
 recordVideoBtn.addEventListener("click", () => {
-  if (mediaType !== "video") return;
+  if (mediaType !== "video" && mediaType !== "preset") return;
   if (isRecording) {
     stopRecordingIfActive();
     statusPill.textContent = "saved ascii video";
@@ -475,7 +540,7 @@ recordVideoBtn.addEventListener("click", () => {
     a.click();
   };
 
-  if (sourceVideo.paused) {
+  if (mediaType === "video" && sourceVideo.paused) {
     sourceVideo.play();
     playPauseBtn.textContent = "Pause";
   }

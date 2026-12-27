@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ascii-studio — by Aditya-err</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <header class="topbar">
@@ -37,6 +37,13 @@
         <input type="file" id="fileInput" accept="image/*,video/*" hidden />
         <span class="drop-title">Drop image or video, or <u>browse</u></span>
         <span class="drop-hint">jpg · png · webp · gif · mp4 · webm · mov</span>
+      </div>
+
+      <div class="presets-box" id="presetsBox">
+        <div class="presets-head">
+          <span class="seg-label">LIVE ASCII PRESETS (10)</span>
+        </div>
+        <div class="presets-grid" id="presetsGrid"></div>
       </div>
 
       <div class="seg-row">
@@ -143,6 +150,8 @@
   </main>
 
   <canvas id="sampleCanvas" hidden></canvas>
-  <script src="app.js?v=8"></script>
+  <canvas id="sampleCanvas" hidden></canvas>
+  <script src="presets.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
